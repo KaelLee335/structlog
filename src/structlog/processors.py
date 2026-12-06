@@ -214,12 +214,18 @@ def _items_sorter(
 
         def ordered_items(event_dict: EventDict) -> list[tuple[str, Any]]:
             items = []
+            seen = set()
             for key in key_order:
-                value = event_dict.pop(key, None)
-                if value is not None or not drop_missing:
+                value = event_dict.get(key)
+                if key in event_dict or not drop_missing:
                     items.append((key, value))
+                seen.add(key)
 
-            items += sorted(event_dict.items())
+            items += sorted(
+                (key, value)
+                for key, value in event_dict.items()
+                if key not in seen
+            )
 
             return items
 
@@ -227,12 +233,18 @@ def _items_sorter(
 
         def ordered_items(event_dict: EventDict) -> list[tuple[str, Any]]:
             items = []
+            seen = set()
             for key in key_order:
-                value = event_dict.pop(key, None)
-                if value is not None or not drop_missing:
+                value = event_dict.get(key)
+                if key in event_dict or not drop_missing:
                     items.append((key, value))
+                seen.add(key)
 
-            items += event_dict.items()
+            items += (
+                (key, value)
+                for key, value in event_dict.items()
+                if key not in seen
+            )
 
             return items
 

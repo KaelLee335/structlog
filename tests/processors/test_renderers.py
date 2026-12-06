@@ -302,6 +302,55 @@ class TestLogfmtRenderer:
         assert f"key={escaped}" == rv
 
 
+@pytest.mark.parametrize("renderer_cls", [KeyValueRenderer, LogfmtRenderer])
+class TestOrderedRenderers:
+    @pytest.mark.parametrize("sort_keys", [False, True])
+    @pytest.mark.parametrize("key_order", [None, [], ["event"]])
+    @pytest.mark.parametrize("drop_missing", [False, True])
+    def test_preserves_event_dict(
+        self, renderer_cls, sort_keys, key_order, drop_missing
+    ):
+        """
+        重复渲染保持输出一致且不改变输入字典及其键顺序。
+        """
+        event_dict = {"b": 2, "event": 1, "a": 3}
+        original_items = list(event_dict.items())
+        renderer = renderer_cls(
+            sort_keys=sort_keys,
+            key_order=key_order,
+            drop_missing=drop_missing,
+        )
+        if key_order:
+            expected = "event=1 a=3 b=2" if sort_keys else "event=1 b=2 a=3"
+        else:
+            expected = "a=3 b=2 event=1" if sort_keys else "b=2 event=1 a=3"
+
+        assert expected == renderer(None, None, event_dict)
+        assert original_items == list(event_dict.items())
+        assert expected == renderer(None, None, event_dict)
+        assert original_items == list(event_dict.items())
+
+    @pytest.mark.parametrize("sort_keys", [False, True])
+    def test_drop_missing_keeps_none(self, renderer_cls, sort_keys):
+        """
+        drop_missing 只丢弃缺失键并保留值为 None 的已有键。
+        """
+        event_dict = {"event": None, "extra": 42}
+        renderer = renderer_cls(
+            sort_keys=sort_keys,
+            key_order=["missing", "event"],
+            drop_missing=True,
+        )
+        expected = (
+            "event=None extra=42"
+            if renderer_cls is KeyValueRenderer
+            else "event= extra=42"
+        )
+
+        assert expected == renderer(None, None, event_dict)
+        assert {"event": None, "extra": 42} == event_dict
+
+
 class TestJSONRenderer:
     def test_renders_json(self, event_dict):
         """
