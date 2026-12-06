@@ -331,6 +331,56 @@ class TestOrderedRenderers:
         assert original_items == list(event_dict.items())
 
     @pytest.mark.parametrize("sort_keys", [False, True])
+    @pytest.mark.parametrize("drop_missing", [False, True])
+    def test_duplicate_existing_key(
+        self, renderer_cls, sort_keys, drop_missing
+    ):
+        """
+        重复的已有键只输出一次且重复渲染不改变输入。
+        """
+        event_dict = {"event": 1, "z": 2}
+        original_items = list(event_dict.items())
+        renderer = renderer_cls(
+            sort_keys=sort_keys,
+            key_order=["event", "event"],
+            drop_missing=drop_missing,
+        )
+
+        assert "event=1 z=2" == renderer(None, None, event_dict)
+        assert original_items == list(event_dict.items())
+        assert "event=1 z=2" == renderer(None, None, event_dict)
+        assert original_items == list(event_dict.items())
+
+    @pytest.mark.parametrize("sort_keys", [False, True])
+    @pytest.mark.parametrize("drop_missing", [False, True])
+    def test_duplicate_missing_key(
+        self, renderer_cls, sort_keys, drop_missing
+    ):
+        """
+        重复的缺失键至多输出一个占位值且不改变输入。
+        """
+        event_dict = {"event": 1, "z": 2}
+        original_items = list(event_dict.items())
+        renderer = renderer_cls(
+            sort_keys=sort_keys,
+            key_order=["missing", "missing"],
+            drop_missing=drop_missing,
+        )
+        expected = "event=1 z=2"
+        if not drop_missing:
+            missing = (
+                "missing=None"
+                if renderer_cls is KeyValueRenderer
+                else "missing="
+            )
+            expected = f"{missing} {expected}"
+
+        assert expected == renderer(None, None, event_dict)
+        assert original_items == list(event_dict.items())
+        assert expected == renderer(None, None, event_dict)
+        assert original_items == list(event_dict.items())
+
+    @pytest.mark.parametrize("sort_keys", [False, True])
     def test_drop_missing_keeps_none(self, renderer_cls, sort_keys):
         """
         drop_missing 只丢弃缺失键并保留值为 None 的已有键。

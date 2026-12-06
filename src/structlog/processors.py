@@ -216,10 +216,12 @@ def _items_sorter(
             items = []
             seen = set()
             for key in key_order:
+                if key in seen:
+                    continue
+                seen.add(key)
                 value = event_dict.get(key)
                 if key in event_dict or not drop_missing:
                     items.append((key, value))
-                seen.add(key)
 
             items += sorted(
                 (key, value)
@@ -235,10 +237,12 @@ def _items_sorter(
             items = []
             seen = set()
             for key in key_order:
+                if key in seen:
+                    continue
+                seen.add(key)
                 value = event_dict.get(key)
                 if key in event_dict or not drop_missing:
                     items.append((key, value))
-                seen.add(key)
 
             items += (
                 (key, value)
